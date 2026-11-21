@@ -16,8 +16,8 @@ export default function TextFilterPanel() {
         <mdui-tab-panel slot="panel" value="textFilter" className="h-[calc(100vh-5.3rem)] overflow-y-auto">
             <mdui-list>
                 {filterMode !== null ? <mdui-list-subheader className="ml-5 font-bold">关键词列表({filterMode === "blacklist" ? "黑名单" : "白名单"}模式)</mdui-list-subheader>
-                :
-                <mdui-list-subheader className="ml-5 font-bold">Loading...</mdui-list-subheader>}
+                    :
+                    <mdui-list-subheader className="ml-5 font-bold">Loading...</mdui-list-subheader>}
                 {
                     textFilter.map((text) =>
                         <mdui-list-item key={text} headline={text}>
@@ -63,12 +63,12 @@ export default function TextFilterPanel() {
                     }).catch(() => { });
                 }} />
                 <mdui-fab className="mt-5" icon="filter_list" onClick={() => setFilterMode(state => {
+                    const newState = state === "blacklist" ? "whitelist" : "blacklist";
                     snackbar({
-                        message: "已切换",
+                        message: `已切换过滤模式为${newState === "blacklist" ? "黑名单" : "白名单"}`,
                         autoCloseDelay: 1000
                     });
                     // 切换 取反
-                    const newState = state === "blacklist" ? "whitelist" : "blacklist";
                     console.debug(`Change notification text filter mode to ${newState}`);
                     ipc.changeTextFilterMode();
                     return newState
