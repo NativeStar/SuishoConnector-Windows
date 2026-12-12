@@ -120,6 +120,64 @@ const TransmitPage = forwardRef<TransmitPageRef, TransmitPageProps>(({ hidden, s
         console.debug("Show file frag mark");
         setShowFileDragMark(true);
     }
+    async function onDrop(event: React.DragEvent<HTMLDivElement>) {
+        event.preventDefault();
+        setShowFileDragMark(false);
+        if (event.dataTransfer.files.length === 0) {
+            snackbar({
+                message: "请拖入一个文件",
+                autoCloseDelay: 1200
+            });
+            console.debug("File drag mark received invalid file");
+            return
+        }
+        if (event.dataTransfer.files.length >= 2) {
+            const entries = Array.from(event.dataTransfer.items, item => item.webkitGetAsEntry());
+            const parsedFiles: File[] = [];
+            if (entries.some(entry => !entry || entry.isDirectory)) {
+                console.info("User drop multiple item has folder");
+                snackbar({
+                    message: "该操作只接受文件",
+                    autoCloseDelay: 1200
+                });
+                return;
+            }
+            for (const fsEntry of entries) {
+                await new Promise((resolve) => {
+                    (fsEntry as FileSystemFileEntry).file(file => {
+                        console.debug(`Get drag file instance success:${file.name}`);
+                        parsedFiles.push(file);
+                        resolve(true);
+                    })
+                });
+            }
+            uploadMultipleFile(parsedFiles)
+            console.debug("File drag mark received multiple files");
+            return
+        }
+        const rawEntry = event.dataTransfer.items[0].webkitGetAsEntry()!
+        if (rawEntry.isDirectory) {
+            const directoryEntry = rawEntry as FileSystemDirectoryEntry
+            directoryEntry.createReader().readEntries(subEntries => {
+                console.info(`Reading target folder entries:${directoryEntry.name}`);
+                console.debug(`Target folder entries:${subEntries}`);
+                snackbar({
+                    message: "正在解析目录...",
+                    autoCloseDelay: 550
+                });
+                setUserDropFolder(subEntries)
+            }, (err) => {
+                console.error(err);
+                snackbar({
+                    message: "读取文件夹时发生异常!",
+                    autoCloseDelay: 1600
+                });
+            })
+            return
+        }
+        console.info(`File drag mark received file:${event.dataTransfer.files[0].name}`);
+        uploadTransmitFile(event.dataTransfer.files[0])
+    }
     function onClearMessageList() {
         confirm({
             headline: "清空消息确认",
@@ -183,17 +241,17 @@ const TransmitPage = forwardRef<TransmitPageRef, TransmitPageProps>(({ hidden, s
     const [multipleUploadFilesList, setMultipleUploadFilesList] = useState<{ time: number, file: File | UploadFileDescriptor }[]>([]);
     const isAtBottom = useRef(true);
     const previewFileUrl = useRef<string>("");
-    const setImagePreview = useCallback((url:string|null) => {
-        if(url){
+    const setImagePreview = useCallback((url: string | null) => {
+        if (url) {
             previewFileUrl.current = url;
             setImageViewerVisible(true);
-        }else{
+        } else {
             setImageViewerVisible(false);
         }
     }, []);
-    function putTransmitMessageDataToDatabase(data:TransmitFileMessage|TransmitTextMessage){
-        ipc.getDeviceConfig("saveTransmitMessage",true).then(value=>{
-            if(value){
+    function putTransmitMessageDataToDatabase(data: TransmitFileMessage | TransmitTextMessage) {
+        ipc.getDeviceConfig("saveTransmitMessage", true).then(value => {
+            if (value) {
                 db.addData(data);
             }
         })
@@ -430,8 +488,12 @@ const TransmitPage = forwardRef<TransmitPageRef, TransmitPageProps>(({ hidden, s
                 loop={false}
                 portalContainer={document.body}
             />
-            <div onDragEnter={onFileDragEnterComponent} style={{ display: hidden ? "none" : "block" }} className="w-full" onContextMenu={onMessageListContextMenu}>
-                {showFileDragMark && <DragFileMark onDropFile={uploadTransmitFile} setSelfShow={setShowFileDragMark} setUserDropFolder={setUserDropFolder} uploadMultipleFiles={uploadMultipleFile} />}
+            <div onDragLeave={e => {
+                const to = e.relatedTarget as Node | null;
+                if (to && e.currentTarget.contains(to)) return; // 仍在页面里
+                setShowFileDragMark(false);
+            }} onDrop={onDrop} onDragEnter={onFileDragEnterComponent} onDragOver={e => e.preventDefault()} style={{ display: hidden ? "none" : "block" }} className="w-full" onContextMenu={onMessageListContextMenu}>
+                <DragFileMark hidden={!showFileDragMark}/>
                 {showFilterCard && <ItemFilterCard setSearchText={setSearchText} setShowFilterCard={setShowFilterCard} extSwitchState={searchCapsSensitive} setExtSwitchState={setSearchCapsSensitive} extSwitchText="区分大小写" extSwitchIcon="keyboard_capslock" />}
                 {/* 列表内容 */}
                 {sortedMessageList.length === 0 && <div className="absolute left-5/12 top-5/12 text-[gray]">暂无数据</div>}
@@ -439,7 +501,7 @@ const TransmitPage = forwardRef<TransmitPageRef, TransmitPageProps>(({ hidden, s
                     className="w-full"
                     ref={listRef}
                     increaseViewportBy={{ top: 725, bottom: 725 }}
-                    style={{ height: window.innerHeight * 0.85 }}
+                    style={{ height: window.innerHeight * 0.86 }}
                     data={sortedMessageList}
                     followOutput={searchText === "" ? "smooth" : "auto"}
                     atBottomThreshold={150}
@@ -449,13 +511,13 @@ const TransmitPage = forwardRef<TransmitPageRef, TransmitPageProps>(({ hidden, s
                             setHasNewTransmitMessage(false);
                         }
                     }}
-                    computeItemKey={(_index,item)=>item.timestamp.toString()}
+                    computeItemKey={(_index, item) => item.timestamp.toString()}
                     itemContent={(_index, item) => {
                         switch (item.type) {
                             case "text":
                                 return <TextMessage timestamp={item.timestamp} text={item.message} from={item.from} createRightClickMenu={ipc.createRightClickMenu} database={db} messageDispatch={messageListDispatch} openUrl={ipc.openUrl} />
                             case "file":
-                                return <FileMessage data={item as TransmitFileMessage} progressing={uploadingFileTimestamp === item.timestamp} database={db} messageDispatch={messageListDispatch} setImagePreview={setImagePreview}/>
+                                return <FileMessage data={item as TransmitFileMessage} progressing={uploadingFileTimestamp === item.timestamp} database={db} messageDispatch={messageListDispatch} setImagePreview={setImagePreview} />
                             default:
                                 return <div className="text-red-500">Unknown message type:{(item as any)?.type ?? "null"}</div>
                         }
