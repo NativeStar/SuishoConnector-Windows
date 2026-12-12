@@ -47,13 +47,11 @@ export default function TransmitTextInputArea({ messageDispatch, database, list 
             <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                className="transmitInputArea bg-[rgb(var(--mdui-color-surface))] text-[rgb(var(--mdui-color-on-surface))] pl-0.5 pb-9 text-[0.7rem] w-[68%] h-[65%] ml-[1.8%] resize-none overflow-auto focus:border-2 focus:outline-none"
-                // className="transmitInputArea bg-white pl-0.5 pb-9 text-[0.7rem] w-[68%] h-[65%] ml-[1.8%] resize-none overflow-auto focus:border-2 focus:outline-none"
+                className="transmitInputArea bg-[rgb(var(--mdui-color-surface))] text-[rgb(var(--mdui-color-on-surface))] w-[68%] h-[65%] min-h-10 ml-[1.8%] resize-none overflow-y-auto overflow-x-hidden px-1 py-0.5 leading-tight text-[0.7rem] border-2 border-transparent focus:outline-none focus:border-[rgb(var(--mdui-color-primary))]"
                 rows={2}
                 cols={50}
                 onKeyDownCapture={handleTextareaKeyDown}
-                placeholder="在此输入文本
-使用组合键(Ctrl+Enter)或点击右侧按钮发送"
+                placeholder={"在此输入文本\n使用组合键(Ctrl+Enter)或点击右侧按钮发送"}
                 spellCheck={false} />
             <mdui-button variant="tonal" className="ml-2.5 mt-1" onClick={() => sendTextMessage()}>
                 <img src="./send.svg" className="ml-1" />
