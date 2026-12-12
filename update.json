@@ -1,6 +1,6 @@
 {
-    "versionCode": 17,
-    "versionName": "1.2.5",
-    "downloadUrl": "https://github.com/NativeStar/SuishoConnector-Windows/releases/download/1.2.5/Suisho.Connector.Setup.1.2.5.exe",
-    "description": "掉线时更改托盘图标\n修复来自手机的文本消息被选中背景不显示\n将托盘图标打开窗口从双击改为单击"
+    "versionCode": 18,
+    "versionName": "1.2.5.1",
+    "downloadUrl": "https://github.com/NativeStar/SuishoConnector-Windows/releases/download/1.2.5.1/Suisho.Connector.Setup.1.2.51.exe",
+    "description": "修复互传输入框多余的滚动\n尝试修复拖动上传时概率发生的上传提示遮罩卡死"
 }
